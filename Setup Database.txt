@@ -1,0 +1,118 @@
+-- ============================================
+-- Database: projectuas_penjadwalan
+-- Untuk Aplikasi Penjadwalan Kegiatan
+-- ============================================
+
+-- 1. CREATE DATABASE (jika belum ada)
+CREATE DATABASE IF NOT EXISTS `projectuas_penjadwalan`
+CHARACTER SET utf8mb4
+COLLATE utf8mb4_unicode_ci;
+
+-- 2. USE DATABASE
+USE `projectuas_penjadwalan`;
+
+-- 3. DROP TABLES IF EXIST (untuk reset database)
+DROP TABLE IF EXISTS `activities`;
+DROP TABLE IF EXISTS `categories`;
+DROP TABLE IF EXISTS `users`;
+
+-- 4. CREATE TABLE: users
+CREATE TABLE `users` (
+    `id` INT PRIMARY KEY AUTO_INCREMENT,
+    `username` VARCHAR(50) NOT NULL UNIQUE,
+    `password` VARCHAR(255) NOT NULL,
+    `email` VARCHAR(100) NOT NULL UNIQUE,
+    `full_name` VARCHAR(100),
+    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 5. CREATE TABLE: categories
+CREATE TABLE `categories` (
+    `id` INT PRIMARY KEY AUTO_INCREMENT,
+    `name` VARCHAR(50) NOT NULL UNIQUE,
+    `color` VARCHAR(7) DEFAULT '#007bff',
+    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 6. CREATE TABLE: activities (kegiatan utama)
+CREATE TABLE `activities` (
+    `id` INT PRIMARY KEY AUTO_INCREMENT,
+    `title` VARCHAR(200) NOT NULL,
+    `description` TEXT,
+    `category_id` INT,
+    `date` DATE NOT NULL,
+    `start_time` TIME,
+    `end_time` TIME,
+    `priority` ENUM('low', 'medium', 'high') DEFAULT 'medium',
+    `status` ENUM('pending', 'in_progress', 'completed', 'cancelled') DEFAULT 'pending',
+    `reminder` BOOLEAN DEFAULT FALSE,
+    `reminder_time` TIMESTAMP NULL,
+    `created_by` INT,
+    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+    -- Foreign keys
+    FOREIGN KEY (`category_id`) REFERENCES `categories`(`id`) ON DELETE SET NULL,
+    FOREIGN KEY (`created_by`) REFERENCES `users`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 7. CREATE TABLE: activity_logs (opsional, untuk history)
+CREATE TABLE IF NOT EXISTS `activity_logs` (
+    `id` INT PRIMARY KEY AUTO_INCREMENT,
+    `activity_id` INT NOT NULL,
+    `action` VARCHAR(50) NOT NULL,
+    `description` TEXT,
+    `performed_by` INT,
+    `performed_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (`activity_id`) REFERENCES `activities`(`id`) ON DELETE CASCADE,
+    FOREIGN KEY (`performed_by`) REFERENCES `users`(`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================
+-- INSERT SAMPLE DATA
+-- ============================================
+
+-- 8. INSERT DEFAULT USER
+INSERT INTO `users` (`username`, `password`, `email`, `full_name`) VALUES
+('admin', '$2y$10$YourHashedPasswordHere', 'admin@example.com', 'Administrator'),
+('user1', '$2y$10$YourHashedPasswordHere', 'user1@example.com', 'John Doe');
+
+-- 9. INSERT DEFAULT CATEGORIES
+INSERT INTO `categories` (`name`, `color`) VALUES
+('Pribadi', '#FF6B6B'),
+('Pekerjaan', '#4ECDC4'),
+('Pendidikan', '#45B7D1'),
+('Kesehatan', '#96CEB4'),
+('Hiburan', '#FFEAA7'),
+('Olahraga', '#DDA0DD'),
+('Meeting', '#98D8C8'),
+('Deadline', '#F7DC6F');
+
+-- 10. INSERT SAMPLE ACTIVITIES
+INSERT INTO `activities` (`title`, `description`, `category_id`, `date`, `start_time`, `end_time`, `priority`, `status`, `created_by`) VALUES
+('Meeting Proyek UAS', 'Presentasi aplikasi penjadwalan', 7, CURDATE() + INTERVAL 1 DAY, '09:00:00', '11:30:00', 'high', 'pending', 1),
+('Belajar Kotlin', 'Mempelajari konsep OOP di Kotlin', 3, CURDATE(), '14:00:00', '16:00:00', 'medium', 'in_progress', 2),
+('Gym', 'Latihan cardio dan angkat beban', 6, CURDATE() + INTERVAL 2 DAY, '18:00:00', '19:30:00', 'low', 'pending', 2),
+('Rapat Tim', 'Review progress sprint', 7, CURDATE() + INTERVAL 1 DAY, '13:00:00', '14:30:00', 'medium', 'pending', 1),
+('Nonton Film', 'Menonton film di bioskop', 5, CURDATE() + INTERVAL 3 DAY, '19:00:00', '21:30:00', 'low', 'pending', 2);
+
+-- ============================================
+-- CREATE INDEXES FOR PERFORMANCE
+-- ============================================
+
+CREATE INDEX idx_activities_date ON `activities`(`date`);
+CREATE INDEX idx_activities_status ON `activities`(`status`);
+CREATE INDEX idx_activities_priority ON `activities`(`priority`);
+CREATE INDEX idx_activities_category ON `activities`(`category_id`);
+CREATE INDEX idx_activities_created_by ON `activities`(`created_by`);
+
+-- ============================================
+-- SHOW CONFIRMATION
+-- ============================================
+
+SELECT 'Database berhasil dibuat!' AS message;
+SELECT COUNT(*) AS total_users FROM `users`;
+SELECT COUNT(*) AS total_categories FROM `categories`;
+SELECT COUNT(*) AS total_activities FROM `activities`;
